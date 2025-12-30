@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent/Admin Login - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Professional background gradient for staff area */
+            background: linear-gradient(135deg, #eef2f6 0%, #d9e5f5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15); 
+            padding: 3rem;
+            max-width: 440px;
+            width: 90%;
+            border-top: 5px solid #1e3a8a; /* Deep Blue accent color for authority */
+        }
+        .btn-login {
+            background-color: #1e3a8a; /* Deep Blue 800 */
+            transition: all 0.2s ease;
+        }
+        .btn-login:hover {
+            background-color: #1e40af; /* Deep Blue 700 */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(30, 58, 138, 0.4);
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db; /* Gray 300 */
+            border-radius: 0.5rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .form-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card mx-auto text-center">
+    
+    <div class="mb-8">
+        <h2 class="text-4xl font-extrabold text-gray-900 mb-2">
+            Agent / Admin <span class="text-[#1e3a8a]">Login</span>
+        </h2>
+        <p class="text-gray-500">Secure access for support staff</p>
+    </div>
+    
+    <!-- Flashed Messages -->
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                {% set alert_class = 'bg-red-100 border-red-400 text-red-700' if category == 'danger' else 'bg-green-100 border-green-400 text-green-700' %}
+                <div class="{{ alert_class }} border p-3 rounded-lg mb-6 shadow-sm" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST" class="space-y-6">
+        
+        <div>
+            <label for="email" class="block text-left text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="email" id="email" name="email" class="form-input" required>
+        </div>
+        
+        <div>
+            <label for="password" class="block text-left text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input type="password" id="password" name="password" class="form-input" required>
+            <!-- NEW: Password requirements hint -->
+            <p class="text-xs text-gray-500 mt-1 text-left">
+                (Min 8 chars, 1 uppercase, 1 digit, 1 special character)
+            </p>
+        </div>
+        
+        <button type="submit" class="btn-login text-white font-bold py-3 px-6 rounded-lg shadow-md hover:shadow-xl transition duration-300 ease-in-out w-full">
+            Secure Login
+        </button>
+    </form>
+    
+    <!-- Register Link -->
+    <div class="mt-6 text-center">
+        <a href="/agent/register" class="text-sm font-medium text-blue-600 hover:text-blue-800 transition duration-150">
+            New agent? <span class="font-bold underline">Register Here</span>
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

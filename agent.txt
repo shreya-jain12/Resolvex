@@ -1,0 +1,129 @@
+agent dashboard.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Agent Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-info">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <h2>Welcome, {{ agent.name }}</h2>
+    <h4>Pending Tickets (Sorted by Priority & Time)</h4>
+    <form method="POST" action="/agent/pick_ticket">
+        <button type="submit" class="btn btn-success mb-3">Pick Next Ticket</button>
+    </form>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Ticket ID</th>
+                <th>Customer Name</th>
+                <th>Priority</th>
+                <th>Created At</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            <tr>
+                <td><a href="/agent/ticket/{{ ticket.ticket_id }}">{{ ticket.ticket_id }}</a></td>
+                <td>{{ ticket.customer.name }}</td> 
+                <td>{{ ticket.priority }}</td>
+                <td>{{ ticket.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="/logout" class="btn btn-secondary">Logout</a>
+</div>
+</body>
+</html>
+
+login.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Agent/Admin Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h2>Agent/Admin Login</h2>
+    <form method="POST">
+        <div class="mb-3"><label>Email</label><input type="email" name="email" class="form-control" required></div>
+        <div class="mb-3"><label>Password</label><input type="password" name="password" class="form-control" required></div>
+        <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+    <a href="/agent/register">New agent? Register</a>
+</div>
+</body>
+</html>
+
+register.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h2>Customer Registration</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category or 'danger' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    <form method="POST">
+        <div class="mb-3"><label>Full Name</label><input type="text" name="name" class="form-control" required></div>
+        <div class="mb-3"><label>Unique ID</label><input type="text" name="unique_id" class="form-control" required></div>
+        <div class="mb-3"><label>Address</label><input type="text" name="address" class="form-control" required></div>
+        <div class="mb-3"><label>Phone</label><input type="tel" name="phone" class="form-control" required></div>
+        <div class="mb-3"><label>Email</label><input type="email" name="email" class="form-control" required></div>
+        <div class="mb-3"><label>Password</label><input type="password" name="password" class="form-control" required></div>
+        <button type="submit" class="btn btn-primary">Register</button>
+    </form>
+    <a href="/customer/login">Already have an account? Login</a>
+</div>
+</body>
+</html>
+ 
+
+
+ ticket detail.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ticket Detail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h2>Ticket #{{ ticket.ticket_id }}</h2>
+    <p><strong>Customer Name:</strong> {{ customer.name }}</p>
+    <p><strong>Unique ID:</strong> {{ customer.unique_id }}</p>
+    <p><strong>Address:</strong> {{ customer.address }}</p>
+    <p><strong>Phone:</strong> {{ customer.phone }}</p>
+    <p><strong>Email:</strong> {{ customer.email }}</p>
+    <p><strong>Description:</strong> {{ ticket.issue_description }}</p>
+    <p><strong>Priority:</strong> {{ ticket.priority }}</p>
+    <p><strong>Status:</strong> {{ ticket.status }}</p>
+    
+    <form method="POST" action="{{ url_for('resolve_ticket', ticket_id=ticket.ticket_id) }}">
+        <button type="submit" class="btn btn-primary">Mark as Resolved & Pick Next</button>
+    </form>
+    
+    <a href="{{ url_for('agent_dashboard') }}" class="btn btn-secondary mt-3">Back to Dashboard</a>
+    
+</div>
+</body>
+</html>

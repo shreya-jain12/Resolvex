@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raise New Ticket - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Light, professional background */
+            background-color: #f7f9fb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ticket-form-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 3rem;
+            max-width: 600px;
+            width: 90%;
+        }
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db; /* Gray 300 */
+            border-radius: 0.5rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .form-input:focus, .form-select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        .btn-submit {
+            background-color: #10b981; /* Emerald Green for key action */
+            transition: all 0.2s ease;
+        }
+        .btn-submit:hover {
+            background-color: #059669; /* Darker Green */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.5);
+        }
+        .btn-back {
+            background-color: #e5e7eb; /* Light gray for secondary action */
+            color: #4b5563;
+        }
+        .btn-back:hover {
+            background-color: #d1d5db;
+        }
+        /* Required for chat visibility */
+        .whitespace-pre-wrap {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ticket-form-card mx-auto">
+    
+    <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b pb-3">
+        Raise New <span class="text-[#3b82f6]">Ticket</span>
+    </h2>
+    <p class="text-gray-500 mb-8">Please provide all necessary details so we can help you quickly.</p>
+
+    <form method="POST" class="space-y-6">
+        
+        <!-- NEW: Category Selection -->
+        <div>
+            <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Issue Category</label>
+            <select id="category" name="category" class="form-select" required>
+                <option value="">-- Select Issue Category --</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <p class="text-xs text-gray-500 mt-2">Selecting the right category ensures you reach the specialized expert fastest.</p>
+        </div>
+        
+        <!-- Issue Description -->
+        <div>
+            <label for="issue_description" class="block text-sm font-medium text-gray-700 mb-2">Issue Description</label>
+            <textarea id="issue_description" name="issue_description" rows="5" class="form-input resize-none" placeholder="Describe your issue in detail, including steps to reproduce it." required></textarea>
+        </div>
+        
+        <!-- Priority Selection -->
+        <div>
+            <label for="priority" class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+            <select id="priority" name="priority" class="form-select" required>
+                <option value="Normal">Normal</option>
+                <option value="Urgent">Urgent (System Down, Critical Error)</option>
+            </select>
+            <p class="text-xs text-gray-500 mt-2">Choose **Urgent** only for mission-critical or system-down issues.</p>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-between pt-4">
+            <a href="/customer/dashboard" class="btn-back text-sm font-semibold py-3 px-6 rounded-lg transition duration-150 hover:shadow-md flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Back to Dashboard
+            </a>
+
+            <button type="submit" class="btn-submit text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition duration-300 ease-in-out flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.007 12.007 0 002.944 12c0 4.907 3.016 9.227 7.234 10.999h.001c.712.285 1.5.285 2.212 0A12.007 12.007 0 0021.056 12a12.007 12.007 0 00-.776-4.96z"/></svg>
+                Submit Ticket
+            </button>
+        </div>
+    </form>
+    
+</div>
+
+<!-- Chatbot Widget Code (unchanged, but necessary for the file to be complete) -->
+<div class="fixed bottom-6 right-6 z-50">
+    
+    <!-- Chat Icon Button -->
+    <button id="chat-toggle-btn" class="bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+    </button>
+    
+    <!-- Chat Window -->
+    <div id="chat-window" class="hidden absolute bottom-0 right-0 mb-16 w-80 h-96 bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+        
+        <!-- Chat Header -->
+        <div class="bg-blue-600 p-4 text-white flex justify-between items-center">
+            <h3 class="font-bold">ResolveX Assistant</h3>
+            <button id="chat-close-btn" class="p-1 hover:bg-blue-500 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Chat Body (Message Area) -->
+        <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap">
+                    Hello! I'm your virtual assistant. How can I help you today?
+                </div>
+            </div>
+            <!-- More messages will be appended here -->
+        </div>
+        
+        <!-- Chat Footer (Input Area) -->
+        <div class="p-4 border-t border-gray-200 bg-white">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Type your message..." class="form-input flex-grow" required> 
+                <button id="chat-send-btn" class="bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition duration-150 ease-in-out">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- CHATBOT JAVASCRIPT with API Integration (unchanged) -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chatToggleBtn = document.getElementById('chat-toggle-btn');
+        const chatCloseBtn = document.getElementById('chat-close-btn');
+        const chatWindow = document.getElementById('chat-window');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+
+        // Toggle Chat Window Visibility
+        chatToggleBtn.addEventListener('click', () => {
+            chatWindow.classList.toggle('hidden');
+        });
+
+        chatCloseBtn.addEventListener('click', () => {
+            chatWindow.classList.add('hidden');
+        });
+
+        // Function to append a message to the chat
+        const appendMessage = (message, isUser = false) => {
+            const messageContainer = document.createElement('div');
+            messageContainer.className = isUser ? 'flex justify-end' : 'flex justify-start';
+            
+            const messageBubble = document.createElement('div');
+            // Added whitespace-pre-wrap class to correctly render multi-line responses from the Flask API
+            messageBubble.className = isUser 
+                ? 'bg-blue-600 text-white p-3 rounded-xl rounded-br-none max-w-xs shadow-md whitespace-pre-wrap' 
+                : 'bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap';
+            
+            messageBubble.textContent = message;
+            messageContainer.appendChild(messageBubble);
+            chatMessages.appendChild(messageContainer);
+            
+            // Scroll to the latest message
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        // Handle sending a message
+        const sendMessage = async () => {
+            const message = chatInput.value.trim();
+            if (message === "") return;
+
+            appendMessage(message, true); // Add user message
+            chatInput.value = ''; // Clear input
+            
+            // Disable input while waiting for response
+            chatInput.disabled = true; 
+            chatSendBtn.disabled = true;
+
+            try {
+                // --- REAL API INTEGRATION calling your Flask endpoint ---
+                const response = await fetch('/api/chatbot', {
+                    method: 'POST',
+                    // The browser automatically handles the session cookie
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Assuming the server returns JSON like: { "response": "Your answer here" }
+                const botResponse = data.response || "Sorry, I couldn't get a valid response from the server.";
+                appendMessage(botResponse, false);
+                
+            } catch (error) {
+                console.error('Chatbot API Error:', error);
+                appendMessage("Sorry, I'm having trouble connecting to the support system right now. Please try again later or raise a ticket.", false);
+            } finally {
+                // Re-enable input
+                chatInput.disabled = false;
+                chatSendBtn.disabled = false;
+                chatInput.focus(); // Keep focus on the input field
+            }
+        };
+
+        chatSendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

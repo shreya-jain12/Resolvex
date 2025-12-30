@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb; /* Light, pleasant background */
+        }
+        /* Custom styles for high visual impact button */
+        .btn-raise-ticket {
+            background-color: #3b82f6; /* Blue 500 */
+            transition: all 0.2s ease;
+        }
+        .btn-raise-ticket:hover {
+            background-color: #2563eb; /* Blue 600 */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+        }
+        /* Style for the dashboard container */
+        .dashboard-container {
+            min-height: calc(100vh - 80px); /* Adjusting for fixed header/footer if any */
+        }
+        /* Required for chat visibility */
+        .whitespace-pre-wrap {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header/Navbar -->
+<nav class="bg-white shadow-md sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+        <div class="text-xl font-bold text-gray-800">
+            <span class="text-blue-600">ResolveX</span> Dashboard
+        </div>
+        <div class="flex items-center space-x-4">
+            <!-- Logout Button -->
+            <a href="/logout" class="text-gray-500 hover:text-red-500 transition duration-150 ease-in-out font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-1V7"/></svg>
+                Logout
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content Container -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 dashboard-container">
+    
+    <!-- Flashed Messages -->
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <!-- Note: Adjusted alert styling to use Tailwind classes -->
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-6 shadow-sm" role="alert">
+                    <p class="font-semibold">Success:</p>
+                    <p>{{ message }}</p>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Welcome Card and Action Button -->
+    <div class="bg-white p-8 rounded-xl shadow-lg mb-8 flex justify-between items-center flex-wrap">
+        <h2 class="text-3xl font-extrabold text-gray-900 mb-4 sm:mb-0">
+            Welcome, <span class="text-blue-600">{{ customer.name }}</span>!
+        </h2>
+        
+        <!-- Raise New Ticket Button -->
+        <a href="/customer/new_ticket" class="btn-raise-ticket text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:shadow-xl transition duration-300 ease-in-out">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 inline-block mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Raise New Ticket
+        </a>
+    </div>
+
+    <!-- Tickets Section -->
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h4 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">Your Active Tickets</h4>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ticket ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+                        <!-- NEW COLUMN for CSAT -->
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Feedback</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for ticket in tickets %}
+                    <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-blue-50 transition duration-150">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ ticket.ticket_id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 truncate max-w-xs">{{ ticket.issue_description }}</td>
+                        
+                        <!-- Priority Pill with Dynamic Coloring -->
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% set priority_class = '' %}
+                            {% if ticket.priority == 'High' or ticket.priority == 'Urgent' %}
+                                {% set priority_class = 'bg-red-100 text-red-800 border-red-300' %}
+                            {% elif ticket.priority == 'Medium' %}
+                                {% set priority_class = 'bg-yellow-100 text-yellow-800 border-yellow-300' %}
+                            {% else %}
+                                {% set priority_class = 'bg-green-100 text-green-800 border-green-300' %}
+                            {% endif %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full border {{ priority_class }}">
+                                {{ ticket.priority }}
+                            </span>
+                        </td>
+                        
+                        <!-- Status Pill with Dynamic Coloring -->
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% set status_class = '' %}
+                            {% if ticket.status == 'Pending' or ticket.status == 'Open' %}
+                                {% set status_class = 'bg-blue-100 text-blue-800 border-blue-300' %}
+                            {% elif ticket.status == 'In-progress' %}
+                                {% set status_class = 'bg-purple-100 text-purple-800 border-purple-300' %}
+                            {% elif ticket.status == 'Resolved' %}
+                                {% set status_class = 'bg-gray-100 text-gray-600 border-gray-300' %}
+                            {% else %}
+                                {% set status_class = 'bg-gray-200 text-gray-700 border-gray-400' %}
+                            {% endif %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full border {{ status_class }}">
+                                {{ ticket.status }}
+                            </span>
+                        </td>
+                        
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ ticket.created_at }}</td>
+
+                        <!-- NEW: Feedback Column Content -->
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                            {% if ticket.status == 'Resolved' %}
+                                {% if ticket.csat_rating %}
+                                    <span class="text-green-600 font-bold">Rated ({{ ticket.csat_rating.rating }}/5)</span>
+                                {% else %}
+                                    <!-- Link to the review page -->
+                                    <a href="{{ url_for('submit_review', ticket_id=ticket.ticket_id) }}" 
+                                       class="text-sm bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded-full transition duration-150 shadow-md">
+                                        Leave Review
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-gray-400 italic">N/A</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <!-- No Tickets Message -->
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-500 italic">
+                            You currently have no tickets. Raise one using the button above!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+</div>
+
+<!-- Chatbot Widget Container (RESTORED) -->
+<div class="fixed bottom-6 right-6 z-50">
+    
+    <!-- Chat Icon Button -->
+    <button id="chat-toggle-btn" class="bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+    </button>
+    
+    <!-- Chat Window -->
+    <div id="chat-window" class="hidden absolute bottom-0 right-0 mb-16 w-80 h-96 bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+        
+        <!-- Chat Header -->
+        <div class="bg-blue-600 p-4 text-white flex justify-between items-center">
+            <h3 class="font-bold">ResolveX Assistant</h3>
+            <button id="chat-close-btn" class="p-1 hover:bg-blue-500 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Chat Body (Message Area) -->
+        <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap">
+                    Hello! I'm your virtual assistant. How can I help you today?
+                </div>
+            </div>
+            <!-- More messages will be appended here -->
+        </div>
+        
+        <!-- Chat Footer (Input Area) -->
+        <div class="p-4 border-t border-gray-200 bg-white">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Type your message..." class="form-input flex-grow" required> 
+                <button id="chat-send-btn" class="bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition duration-150 ease-in-out">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- CHATBOT JAVASCRIPT with API Integration -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chatToggleBtn = document.getElementById('chat-toggle-btn');
+        const chatCloseBtn = document.getElementById('chat-close-btn');
+        const chatWindow = document.getElementById('chat-window');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+
+        // Toggle Chat Window Visibility
+        chatToggleBtn.addEventListener('click', () => {
+            chatWindow.classList.toggle('hidden');
+        });
+
+        chatCloseBtn.addEventListener('click', () => {
+            chatWindow.classList.add('hidden');
+        });
+
+        // Function to append a message to the chat
+        const appendMessage = (message, isUser = false) => {
+            const messageContainer = document.createElement('div');
+            messageContainer.className = isUser ? 'flex justify-end' : 'flex justify-start';
+            
+            const messageBubble = document.createElement('div');
+            // Added whitespace-pre-wrap class to correctly render multi-line responses from the Flask API
+            messageBubble.className = isUser 
+                ? 'bg-blue-600 text-white p-3 rounded-xl rounded-br-none max-w-xs shadow-md whitespace-pre-wrap' 
+                : 'bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap';
+            
+            messageBubble.textContent = message;
+            messageContainer.appendChild(messageBubble);
+            chatMessages.appendChild(messageContainer);
+            
+            // Scroll to the latest message
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        // Handle sending a message
+        const sendMessage = async () => {
+            const message = chatInput.value.trim();
+            if (message === "") return;
+
+            appendMessage(message, true); // Add user message
+            chatInput.value = ''; // Clear input
+            
+            // Disable input while waiting for response
+            chatInput.disabled = true; 
+            chatSendBtn.disabled = true;
+
+            try {
+                // --- REAL API INTEGRATION calling your Flask endpoint ---
+                const response = await fetch('/api/chatbot', {
+                    method: 'POST',
+                    // The browser automatically handles the session cookie
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Assuming the server returns JSON like: { "response": "Your answer here" }
+                const botResponse = data.response || "Sorry, I couldn't get a valid response from the server.";
+                appendMessage(botResponse, false);
+                
+            } catch (error) {
+                console.error('Chatbot API Error:', error);
+                appendMessage("Sorry, I'm having trouble connecting to the support system right now. Please try again later or raise a ticket.", false);
+            } finally {
+                // Re-enable input
+                chatInput.disabled = false;
+                chatSendBtn.disabled = false;
+                chatInput.focus(); // Keep focus on the input field
+            }
+        };
+
+        chatSendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

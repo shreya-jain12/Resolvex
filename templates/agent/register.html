@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Registration - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Agent-specific background */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .registration-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15); 
+            padding: 3rem;
+            max-width: 500px;
+            width: 95%;
+        }
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .form-input:focus, .form-select:focus {
+            border-color: #f97316; /* Orange focus ring */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.3);
+        }
+        .btn-register {
+            background-color: #f97316; /* Orange for action */
+            transition: all 0.2s ease;
+        }
+        .btn-register:hover {
+            background-color: #ea580c; /* Darker Orange */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="registration-card mx-auto">
+    
+    <div class="mb-8 text-center">
+        <h2 class="text-4xl font-extrabold text-gray-900 mb-2">
+            Agent <span class="text-[#f97316]">Registration</span>
+        </h2>
+        <p class="text-gray-500">Register for the ResolveX Support Portal</p>
+    </div>
+    
+    <!-- Flashed Messages -->
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                {% set alert_class = 'bg-red-100 border-red-400 text-red-700' if category == 'danger' or category == 'error' else 'bg-green-100 border-green-400 text-green-700' %}
+                <div class="{{ alert_class }} border p-3 rounded-lg mb-6 shadow-sm" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST" class="space-y-6">
+        
+        <div>
+            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <input type="text" id="name" name="name" class="form-input" required>
+        </div>
+
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="email" id="email" name="email" class="form-input" required>
+        </div>
+        
+        <!-- Password Field with Security Hint -->
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input type="password" id="password" name="password" class="form-input" required>
+            <p class="text-xs text-gray-500 mt-1 text-left">
+                **Password must contain:** Min 8 chars, 1 uppercase, 1 digit, 1 special character.
+            </p>
+        </div>
+
+        <!-- NEW: Specialization Selection -->
+        <div>
+            <label for="specialization" class="block text-sm font-medium text-gray-700 mb-1">Specialization</label>
+            <select id="specialization" name="specialization" class="form-select" required>
+                <option value="">-- Select Your Expertise --</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <p class="text-xs text-gray-500 mt-2">This determines which type of tickets will be routed to you.</p>
+        </div>
+        
+        <div class="pt-4">
+            <button type="submit" class="btn-register text-white font-bold py-3 px-6 rounded-lg shadow-md hover:shadow-xl transition duration-300 ease-in-out w-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2.25 15a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"/></svg>
+                Register Agent Account
+            </button>
+        </div>
+    </form>
+    
+    <!-- Login Link -->
+    <div class="mt-6 text-center">
+        <a href="/agent/login" class="text-sm font-medium text-blue-600 hover:text-blue-800 transition duration-150">
+            Already registered? <span class="font-bold underline">Agent Login</span>
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

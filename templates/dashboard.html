@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to ResolveX - Ticket System</title>
+    <!-- Load Tailwind CSS classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Soft, colorful gradient background */
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e5f5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Custom Tailwind/CSS equivalent for the main card appearance */
+        .main-card {
+            background-color: #ffffff; /* White background for the card */
+            border: none;
+            border-radius: 1.5rem; /* More rounded corners */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* Soft shadow */
+            padding: 2.5rem;
+        }
+        .btn-customer {
+            background-color: #5b9ed8; /* A vibrant blue */
+            border-color: #5b9ed8;
+            transition: all 0.3s ease;
+        }
+        .btn-customer:hover {
+            background-color: #4a8ac2;
+            border-color: #4a8ac2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(91, 158, 216, 0.4);
+        }
+        .btn-agent {
+            background-color: #8c7ae6; /* A pleasing purple */
+            border-color: #8c7ae6;
+            transition: all 0.3s ease;
+        }
+        .btn-agent:hover {
+            background-color: #7a68d0;
+            border-color: #7a68d0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(140, 122, 230, 0.4);
+        }
+        .alert-container {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            z-index: 1050;
+        }
+        .logo-text {
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        /* Correctly constrained icon size for the selection cards */
+        .icon-lg {
+            width: 3rem;
+            height: 3rem;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Flashed Messages outside the main card, centered (using corrected logic) -->
+<div class="alert-container">
+    <div class="container mx-auto px-4">
+        <div class="flex justify-center">
+            <div class="w-full md:w-1/2">
+                {% with messages = get_flashed_messages(with_categories=True) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <!-- Logic to display correct color for messages -->
+                            {% set alert_class = 'bg-red-100 border-red-400 text-red-700' if category == 'danger' or category == 'error' else 'bg-green-100 border-green-400 text-green-700' %}
+                            <div class="{{ alert_class }} border px-4 py-3 rounded relative mb-3" role="alert">
+                                <span class="block sm:inline">{{ message }}</span>
+                                <button onclick="this.parentElement.style.display='none'" class="absolute top-0 bottom-0 right-0 px-4 py-3">
+                                    <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.697l-2.651 2.652a1.2 1.2 0 1 1-1.697-1.697l2.758-2.758-2.758-2.758a1.2 1.2 0 1 1 1.697-1.697L10 8.303l2.651-2.652a1.2 1.2 0 1 1 1.697 1.697l-2.758 2.758 2.758 2.758a1.2 1.2 0 0 1 0 1.697z"/></svg>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <div class="flex justify-center">
+        <div class="w-full lg:w-3/4 xl:w-2/4">
+            <div class="main-card text-center">
+                <div class="p-6 md:p-10">
+                    <h1 class="text-4xl mb-4 logo-text flex items-center justify-center">
+                        <!-- Gear Icon -->
+                        <svg class="icon-lg text-[#5b9ed8] me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.905-13.067L10.023 4.1c.404.1.815.158 1.229.158.461 0 .91-.07 1.336-.201l1.492 1.491c.208.209.317.47.317.769v2.986c0 .299-.109.56-.317.769l-1.492 1.491c-.426-.131-.875-.201-1.336-.201-.414 0-.825.058-1.229.158l-.118 1.133a.668.668 0 0 1-.669.584h-1.81c-.371 0-.671-.322-.669-.72l.118-1.133c-.404-.1-.815-.158-1.229-.158-.461 0-.91.07-1.336.201l-1.492-1.491c-.208-.209-.317-.47-.317-.769V6.038c0-.299.109-.56.317-.769l1.492-1.491c.426.131.875.201 1.336.201.414 0 .825-.058 1.229-.158l.118-1.133a.668.668 0 0 1 .669-.584h1.81c.371 0 .671.322.669.72zM8 11.25a3.25 3.25 0 1 1 0-6.5 3.25 3.25 0 0 1 0 6.5"/>
+                        </svg>
+                        ResolveX Ticket System
+                    </h1>
+                    
+                    <p class="text-lg text-gray-500 mb-8">
+                        Your solution for swift support. Please select your role to proceed.
+                    </p>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        
+                        <!-- Customer Login Card -->
+                        <div class="rounded-xl p-4 shadow-md h-full flex flex-col items-center justify-between" style="background-color: #e3f2fd;">
+                            <div class="p-4 flex flex-col items-center flex-grow">
+                                <!-- Person Icon -->
+                                <svg class="icon-lg text-[#5b9ed8] mb-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                                    <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-8 7a4 4 0 0 1 8 0V16h2v-3a6 6 0 0 0-12 0v3h2z"/>
+                                </svg>
+                                <h5 class="text-xl font-semibold text-gray-800">Customer</h5>
+                                <p class="text-sm text-gray-500 mt-2 flex-grow">Submit and track your support requests.</p>
+                            </div>
+                            <a href="/customer/login" class="btn-customer text-white font-bold py-3 px-6 rounded-xl w-full text-lg mt-4 flex items-center justify-center">
+                                <svg class="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1m0-1v-1m0-2v-1m0-2V9m0-2V7m-5 9l-4-4m0 0l4-4m-4 4h14"/></svg>
+                                Customer Login
+                            </a>
+                        </div>
+
+                        <!-- Agent/Admin Login Card -->
+                        <div class="rounded-xl p-4 shadow-md h-full flex flex-col items-center justify-between" style="background-color: #f3e5f5;">
+                            <div class="p-4 flex flex-col items-center flex-grow">
+                                <!-- Shield Lock Icon -->
+                                <svg class="icon-lg text-[#8c7ae6] mb-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                                    <path d="M6.38 1.185a.75.75 0 0 0-1.162.775L5.7 3.518c.24.475.922.75 1.5.75h1.6c.578 0 1.26-.275 1.5-.75l.482-1.558a.75.75 0 0 0-1.162-.775L8.72 2.482c-.24.475-.922.75-1.5.75H6.38zM8 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M6 9h4v1H6zm4.5-1H6V7h4.5z"/>
+                                    <path fill-rule="evenodd" d="M10 1.714L8 0 6 1.714V3c0 .265-.118.497-.308.66L1.5 7.152v3.705c0 1.085.602 1.954 1.796 2.396l5.485 2.053a.64.64 0 0 0 .438 0l5.485-2.053c1.194-.442 1.796-1.311 1.796-2.396V7.152L12.308 3.66C12.118 3.497 12 3.265 12 3V1.714zM8 15.11l-4.71-1.764c-.87-.325-1.29-1.01-1.29-1.89V7.615l.93-.93.71-.71 3.55-3.55 3.55 3.55.71.71.93.93v3.71c0 .88-.42 1.565-1.29 1.89L8 15.11z"/>
+                                </svg>
+                                <h5 class="text-xl font-semibold text-gray-800">Agent / Admin</h5>
+                                <p class="text-sm text-gray-500 mt-2 flex-grow">Manage and resolve system tickets.</p>
+                            </div>
+                            <a href="/agent/login" class="btn-agent text-white font-bold py-3 px-6 rounded-xl w-full text-lg mt-4 flex items-center justify-center">
+                                <svg class="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1m0-1v-1m0-2v-1m0-2V9m0-2V7m-5 9l-4-4m0 0l4-4m-4 4h14"/></svg>
+                                Agent/Admin Login
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

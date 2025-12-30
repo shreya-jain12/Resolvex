@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script> 
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light, cool gray background */
+            min-height: 100vh;
+        }
+        .stat-card {
+            border-radius: 1rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        /* Custom colors for stats */
+        .bg-primary-blue { background-color: #3b82f6; } /* Blue for Total */
+        .bg-success-green { background-color: #10b981; } /* Green for Average Time */
+        .bg-info-yellow { background-color: #f59e0b; } /* Yellow/Orange for Pending */
+        
+        /* Table styling */
+        .table-container {
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            overflow-x: auto;
+        }
+        .table-header {
+            background-color: #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header/Navbar -->
+<nav class="bg-white shadow-lg sticky top-0 z-10 border-b border-gray-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+        <div class="text-2xl font-extrabold text-gray-800">
+            <span class="text-[#1e3a8a]">ResolveX</span> Admin Dashboard
+        </div>
+        <a href="{{ url_for('logout') }}" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition duration-150 ease-in-out font-medium">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-1V7"/></svg>
+            Logout
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content Container -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <h2 class="text-3xl font-bold text-gray-900 mb-8">System Overview</h2>
+
+    <!-- System Statistics Cards -->
+    <h4 class="text-xl font-semibold text-gray-700 mb-4">Key Metrics</h4>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        
+        <!-- Total Resolved Tickets -->
+        <div class="stat-card bg-primary-blue text-white p-6 flex items-center justify-between">
+            <div>
+                <h5 class="text-lg font-medium">Total Resolved Tickets</h5>
+                <p class="text-5xl font-extrabold mt-1">{{ total_resolved_tickets }}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+
+        <!-- Average Resolution Time -->
+        <div class="stat-card bg-success-green text-white p-6 flex items-center justify-between">
+            <div>
+                <h5 class="text-lg font-medium">Avg Resolution Time (H:M:S)</h5>
+                <p class="text-5xl font-extrabold mt-1">{{ average_resolution_time }}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+
+        <!-- Pending Tickets -->
+        <div class="stat-card bg-info-yellow text-white p-6 flex items-center justify-between">
+            <div>
+                <h5 class="text-lg font-medium">Pending Tickets</h5>
+                <p class="text-5xl font-extrabold mt-1">{{ (tickets|selectattr('status', 'equalto', 'Pending')|list)|length }}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </div>
+    </div>
+    
+    <!-- Visualization Section -->
+    <h4 class="text-xl font-semibold text-gray-700 mt-8 mb-4">Workload Distribution</h4>
+    <div class="bg-white p-6 rounded-xl shadow-lg mb-10"> 
+        <div class="w-full max-w-4xl mx-auto"> 
+            <canvas id="workloadChart"></canvas>
+        </div>
+    </div>
+
+    <!-- All Customers Table -->
+    <h4 class="text-xl font-semibold text-gray-700 mt-8 mb-4">All Customers ({{ customers|length }})</h4>
+    <div class="bg-white table-container">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="table-header">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Customer ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Name</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Email</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Phone</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Total Tickets Created</th> 
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for customer in customers %}
+                <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-indigo-50 transition duration-150">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ customer.customer_id }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ customer.name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-600">{{ customer.email }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ customer.phone }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-center text-gray-900">{{ (tickets|selectattr('customer_id', 'equalto', customer.customer_id)|list)|length }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- All Agents Table -->
+    <h4 class="text-xl font-semibold text-gray-700 mt-8 mb-4">All Agents ({{ agents|length }}) - Workload</h4>
+    <div class="bg-white table-container">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="table-header">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Agent ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Name</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Email</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Admin Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Resolved Tickets</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">In-Progress Tickets</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for agent_item in agents %}
+                <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-indigo-50 transition duration-150">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ agent_item.agent_id }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ agent_item.name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-600">{{ agent_item.email }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                         {% if agent_item.is_admin %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">Admin</span>
+                        {% else %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-600">Standard</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-center text-gray-900">{{ agent_workload[agent_item.agent_id]['resolved_count'] }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-center text-gray-900">{{ agent_workload[agent_item.agent_id]['in_progress_count'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- All Tickets Table -->
+    <h4 class="text-xl font-semibold text-gray-700 mt-8 mb-4">All Tickets ({{ tickets|length }})</h4>
+    <div class="bg-white table-container mb-10">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="table-header">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ticket ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Customer Name</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Issue</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Priority</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Agent</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Created At</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Resolved At</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for ticket in tickets %}
+                <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-indigo-50 transition duration-150">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ ticket.ticket_id }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        <!-- Find Customer Name -->
+                        {% for customer in customers %}
+                            {% if customer.customer_id == ticket.customer_id %}
+                                {{ customer.name }}
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-700 max-w-xs truncate">{{ ticket.issue_description }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <!-- Priority Pill -->
+                        {% set priority_class = 'bg-gray-100 text-gray-800' %}
+                        {% if ticket.priority == 'Urgent' %}
+                            {% set priority_class = 'bg-red-500 text-white font-bold' %}
+                        {% elif ticket.priority == 'High' %}
+                            {% set priority_class = 'bg-red-100 text-red-800' %}
+                        {% elif ticket.priority == 'Normal' or ticket.priority == 'Low' %}
+                            {% set priority_class = 'bg-green-100 text-green-800' %}
+                        {% endif %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ priority_class }}">
+                            {{ ticket.priority }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                         <!-- Status Pill -->
+                         {% set status_class = 'bg-gray-200 text-gray-700' %}
+                            {% if ticket.status == 'Open' or ticket.status == 'Pending' %}
+                                {% set status_class = 'bg-blue-100 text-blue-800' %}
+                            {% elif ticket.status == 'In Progress' %}
+                                {% set status_class = 'bg-purple-100 text-purple-800' %}
+                            {% elif ticket.status == 'Resolved' or ticket.status == 'Closed' %}
+                                {% set status_class = 'bg-gray-200 text-gray-600' %}
+                            {% endif %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ status_class }}">
+                            {{ ticket.status }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        <!-- Find Agent Name -->
+                        {% for agent_item in agents %}
+                            {% if agent_item.agent_id == ticket.agent_id %}
+                                {{ agent_item.name }}
+                            {% elif ticket.agent_id is none and loop.last %}
+                                Unassigned
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ ticket.resolved_at.strftime('%Y-%m-%d %H:%M') if ticket.resolved_at else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    // 1. Get the Agent Workload data from the Jinja context
+    // This uses the 'safe' filter to prevent Jinja from escaping the JSON string.
+    const agentWorkload = JSON.parse('{{ agent_workload | tojson | safe }}');
+    
+    // 2. Prepare data arrays for Chart.js
+    const labels = [];   
+    const data = [];     
+
+    for (const agentId in agentWorkload) {
+        labels.push(agentWorkload[agentId].name);
+        data.push(agentWorkload[agentId].resolved_count);
+    }
+
+    // Custom color array for the chart
+    const chartColors = [
+        '#3b82f6', // Blue
+        '#ef4444', // Red
+        '#10b981', // Green
+        '#f59e0b', // Yellow
+        '#8b5cf6', // Violet
+        '#06b6d4', // Cyan
+        '#f97316'  // Orange
+    ];
+
+    // 3. Define the chart configuration
+    const ctx = document.getElementById('workloadChart').getContext('2d');
+    const workloadChart = new Chart(ctx, {
+        type: 'bar', 
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Resolved Tickets',
+                data: data,
+                // Assign dynamic colors from the custom array
+                backgroundColor: labels.map((_, i) => chartColors[i % chartColors.length]), 
+                borderColor: labels.map((_, i) => chartColors[i % chartColors.length]), 
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            aspectRatio: 3, // Make the chart slightly wider for better desktop view
+            plugins: {
+                legend: {
+                    display: false 
+                },
+                title: {
+                    display: true,
+                    text: 'Resolved Tickets Per Agent',
+                    font: { size: 16, weight: 'bold' },
+                    padding: { top: 10, bottom: 20 }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Number of Tickets'
+                    },
+                    ticks: {
+                        stepSize: 1 
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)', // Lighter grid lines
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>
+
+
+app.py
+from flask import Flask, render_template, request, redirect, url_for, session, flash, json
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime, timedelta
+from threading import Lock
+import os
+from sqlalchemy.exc import IntegrityError 
+
+# --- Configuration ---
+app = Flask(__name__, template_folder='templates')
+app.secret_key = 'your_secret_key' 
+
+# Database setup
+basedir = os.path.abspath(os.path.dirname(__file__))
+# The database file will be stored in an 'instance' folder
+instance_path = os.path.join(basedir, 'instance')
+if not os.path.exists(instance_path):
+    os.makedirs(instance_path)
+
+db_path = os.path.join(instance_path, 'resolvex.db')
+# SQLite database configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{db_path}'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db = SQLAlchemy(app)
+mutex = Lock() # Used for thread-safe ticket picking
+
+# --- Models (Database Tables) ---
+class Customer(db.Model):
+    customer_id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    unique_id = db.Column(db.String(50), unique=True, nullable=False)
+    address = db.Column(db.String(200), nullable=False)
+    phone = db.Column(db.String(20), nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=False)
+    password = db.Column(db.String(100), nullable=False) # NOTE: In a real app, hash this!
+    
+    def __repr__(self):
+        return f"<Customer {self.customer_id}: {self.name}>"
+
+class Agent(db.Model):
+    agent_id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=False)
+    password = db.Column(db.String(100), nullable=False) # NOTE: In a real app, hash this!
+    is_admin = db.Column(db.Boolean, default=False)
+    
+    def __repr__(self):
+        return f"<Agent {self.agent_id}: {self.name}>"
+
+class Ticket(db.Model):
+    ticket_id = db.Column(db.Integer, primary_key=True)
+    issue_description = db.Column(db.String(500), nullable=False)
+    priority = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(20), default='Pending')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    resolved_at = db.Column(db.DateTime)
+    
+    # Foreign Keys
+    customer_id = db.Column(db.Integer, db.ForeignKey('customer.customer_id'), nullable=False)
+    agent_id = db.Column(db.Integer, db.ForeignKey('agent.agent_id'))
+    
+    # Relationships
+    customer = db.relationship('Customer', backref='tickets')
+    agent = db.relationship('Agent', backref='assigned_tickets')
+    
+    def __repr__(self):
+        return f"<Ticket {self.ticket_id}: {self.status}>"
+
+# --- Utility Functions (Session Management) ---
+def get_customer_session():
+    # Helper to retrieve customer object if logged in
+    if 'customer_id' in session:
+        return Customer.query.get(session['customer_id'])
+    return None
+
+def get_agent_session():
+    # Helper to retrieve agent object if logged in
+    if 'agent_id' in session:
+        return Agent.query.get(session['agent_id'])
+    return None
+
+# --- Main Routes ---
+@app.route('/')
+def home():
+    # The main entry point will use the dashboard template (which should be the role selection)
+    return render_template('dashboard.html') 
+
+@app.route('/logout')
+def logout():
+    # Clears session regardless of role
+    session.clear()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('home'))
+
+# ------------------- Customer Management -------------------
+
+@app.route('/customer/register', methods=['GET', 'POST'])
+def customer_register():
+    if request.method == 'POST':
+        try:
+            new_customer = Customer(
+                name=request.form['name'],
+                unique_id=request.form['unique_id'],
+                address=request.form['address'],
+                phone=request.form['phone'],
+                email=request.form['email'],
+                password=request.form['password'] 
+            )
+            db.session.add(new_customer)
+            db.session.commit()
+            flash('Registration successful! Please log in.', 'success')
+            return redirect(url_for('customer_login'))
+        
+        except IntegrityError:
+            db.session.rollback() 
+            flash('Error: This email or Unique ID is already registered. Please try a different one.', 'danger')
+            return redirect(url_for('customer_register'))
+            
+    return render_template('customer/register.html')
+
+@app.route('/customer/login', methods=['GET', 'POST'])
+def customer_login():
+    if request.method == 'POST':
+        customer = Customer.query.filter_by(email=request.form['email']).first()
+        if customer and customer.password == request.form['password']:
+            session['customer_id'] = customer.customer_id
+            flash('Login successful!', 'success')
+            return redirect(url_for('customer_dashboard'))
+        flash('Invalid email or password.', 'danger')
+    return render_template('customer/login.html')
+
+@app.route('/customer/dashboard')
+def customer_dashboard():
+    customer = get_customer_session()
+    if not customer:
+        return redirect(url_for('customer_login'))
+    
+    tickets = Ticket.query.filter_by(customer_id=customer.customer_id).order_by(Ticket.created_at.desc()).all()
+    # Assuming you'll create templates/customer/dashboard.html
+    return render_template('customer/dashboard.html', customer=customer, tickets=tickets) 
+
+@app.route('/customer/new_ticket', methods=['GET', 'POST'])
+def new_ticket():
+    customer = get_customer_session()
+    if not customer:
+        return redirect(url_for('customer_login'))
+
+    if request.method == 'POST':
+        new_ticket = Ticket(
+            customer_id=customer.customer_id,
+            issue_description=request.form['issue_description'],
+            priority=request.form['priority'],
+            status='Pending'
+        )
+        db.session.add(new_ticket)
+        db.session.commit()
+        flash(f'Ticket {new_ticket.ticket_id} created successfully!', 'success')
+        
+        return render_template('customer/confirmation.html')
+    
+    return render_template('customer/new_ticket.html')
+
+# ------------------- Agent Management -------------------
+
+@app.route('/agent/register', methods=['GET', 'POST'])
+def agent_register():
+    if request.method == 'POST':
+        try:
+            new_agent = Agent(
+                name=request.form['name'],
+                email=request.form['email'],
+                password=request.form['password']
+            )
+            db.session.add(new_agent)
+            db.session.commit()
+            flash('Agent registration successful! Please log in.', 'success')
+            return redirect(url_for('agent_login'))
+        except IntegrityError:
+            db.session.rollback() 
+            flash('Error: This email is already registered for an agent.', 'danger')
+            return redirect(url_for('agent_register'))
+            
+    return render_template('agent/register.html')
+
+@app.route('/agent/login', methods=['GET', 'POST'])
+def agent_login():
+    if request.method == 'POST':
+        agent = Agent.query.filter_by(email=request.form['email']).first()
+        if agent and agent.password == request.form['password']:
+            session['agent_id'] = agent.agent_id
+            if agent.is_admin:
+                return redirect(url_for('admin_dashboard'))
+            
+            flash('Login successful!', 'success')
+            return redirect(url_for('agent_dashboard'))
+        flash('Invalid email or password.', 'danger')
+    return render_template('agent/login.html')
+
+@app.route('/agent/dashboard')
+def agent_dashboard():
+    agent = get_agent_session()
+    if not agent:
+        return redirect(url_for('agent_login'))
+    
+    # Priority sorting: High > Medium > Low, then by creation time
+    tickets = Ticket.query.filter_by(status='Pending').order_by(
+        # Note: priority.desc() assumes 'H' > 'N' or a similar structure.
+        # If priority is High, Medium, Low, sorting needs custom logic or integer columns.
+        # Flask-SQLAlchemy sorts alphabetically by string by default (e.g., 'Medium' > 'Low').
+        # We will keep the original logic for now, assuming priority is mapped correctly or High/Urgent comes first.
+        Ticket.priority.desc(), Ticket.created_at.asc()
+    ).all()
+    
+    customers = Customer.query.all()
+    
+    # Assuming you'll create templates/agent/dashboard.html
+    return render_template('agent/dashboard.html', agent=agent, tickets=tickets, customers=customers)
+
+@app.route('/agent/pick_ticket', methods=['POST'])
+def pick_ticket():
+    agent = get_agent_session()
+    if not agent:
+        return redirect(url_for('agent_login'))
+    
+    with mutex:
+        # Tries to pick the highest priority/oldest pending ticket
+        ticket = Ticket.query.filter_by(status='Pending').order_by(
+            Ticket.priority.desc(), Ticket.created_at.asc()
+        ).first()
+        
+        if ticket:
+            ticket.status = 'In-progress'
+            ticket.agent_id = agent.agent_id
+            db.session.commit()
+            flash(f'Ticket {ticket.ticket_id} picked successfully! Status: In-progress', 'success')
+            return redirect(url_for('ticket_detail', ticket_id=ticket.ticket_id))
+        else:
+            flash('No pending tickets available right now. Queue is empty.', 'info')
+            return redirect(url_for('agent_dashboard'))
+
+@app.route('/agent/ticket/<int:ticket_id>')
+def ticket_detail(ticket_id):
+    if 'agent_id' not in session:
+        return redirect(url_for('agent_login'))
+    
+    ticket = Ticket.query.get_or_404(ticket_id)
+    customer = ticket.customer # SQLAlchemy handles this join automatically
+    
+    return render_template('agent/ticket_detail.html', ticket=ticket, customer=customer)
+
+@app.route('/agent/resolve_ticket/<int:ticket_id>', methods=['POST'])
+def resolve_ticket(ticket_id):
+    if 'agent_id' not in session:
+        return redirect(url_for('agent_login'))
+    
+    ticket = Ticket.query.get_or_404(ticket_id)
+    ticket.status = 'Resolved'
+    ticket.resolved_at = datetime.utcnow()
+    db.session.commit()
+    flash(f'Ticket {ticket.ticket_id} resolved successfully!', 'success')
+    
+    return redirect(url_for('agent_dashboard'))
+
+# ------------------- Admin Dashboard -------------------
+@app.route('/admin/dashboard')
+def admin_dashboard():
+    agent = get_agent_session()
+    if not agent or not agent.is_admin:
+        flash('Unauthorized access. Admin privileges required.', 'danger')
+        return redirect(url_for('home'))
+
+    tickets = Ticket.query.all()
+    customers = Customer.query.all()
+    agents = Agent.query.all()
+    
+    # --- Analytics Calculations ---
+    total_resolution_seconds = 0
+    # Initialize workload dictionary for every agent
+    agent_workload = {agent.agent_id: {'name': agent.name, 'resolved_count': 0, 'in_progress_count': 0} for agent in agents}
+    resolved_tickets_count = 0
+
+    for ticket in tickets:
+        if ticket.status == 'Resolved' and ticket.resolved_at and ticket.created_at:
+            time_diff = ticket.resolved_at - ticket.created_at
+            total_resolution_seconds += time_diff.total_seconds()
+            resolved_tickets_count += 1
+            if ticket.agent_id in agent_workload:
+                agent_workload[ticket.agent_id]['resolved_count'] += 1
+        
+        if ticket.status == 'In-progress' and ticket.agent_id in agent_workload:
+            agent_workload[ticket.agent_id]['in_progress_count'] += 1
+
+    if resolved_tickets_count > 0:
+        avg_seconds = total_resolution_seconds / resolved_tickets_count
+        hours, remainder = divmod(avg_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        average_resolution_time = f"{int(hours):02}:{int(minutes):02}:{int(seconds):02}"
+    else:
+        average_resolution_time = "N/A (No tickets resolved)"
+    
+    # Assuming you'll create templates/admin/dashboard.html
+    return render_template(
+        'admin/dashboard.html', 
+        tickets=tickets, 
+        customers=customers, 
+        agents=agents,
+        average_resolution_time=average_resolution_time,
+        total_resolved_tickets=resolved_tickets_count,
+        agent_workload=agent_workload
+    )
+
+
+if __name__ == '__main__':
+    # Context manager ensures app context for database operations
+    with app.app_context():
+        # Creates all tables defined in the models if they do not exist
+        db.create_all() 
+        
+        # --- Default Admin Creation ---
+        if Agent.query.filter_by(email='admin@resolvex.com').first() is None:
+            default_admin = Agent(
+                name='Admin ResolveX',
+                email='admin@resolvex.com',
+                password='admin',  # Remember to hash passwords in a real app!
+                is_admin=True     
+            )
+            db.session.add(default_admin)
+            db.session.commit()
+            print("Default Admin created: admin@resolvex.com / admin")
+        # ---------------------------
+        
+    app.run(debug=True)
+
+
+
+
+    main dashboard.html 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to ResolveX - Ticket System</title>
+    <!-- Load Tailwind CSS classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Soft, colorful gradient background */
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e5f5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Custom Tailwind/CSS equivalent for the main card appearance */
+        .main-card {
+            background-color: #ffffff; /* White background for the card */
+            border: none;
+            border-radius: 1.5rem; /* More rounded corners */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* Soft shadow */
+            padding: 2.5rem;
+        }
+        .btn-customer {
+            background-color: #5b9ed8; /* A vibrant blue */
+            border-color: #5b9ed8;
+            transition: all 0.3s ease;
+        }
+        .btn-customer:hover {
+            background-color: #4a8ac2;
+            border-color: #4a8ac2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(91, 158, 216, 0.4);
+        }
+        .btn-agent {
+            background-color: #8c7ae6; /* A pleasing purple */
+            border-color: #8c7ae6;
+            transition: all 0.3s ease;
+        }
+        .btn-agent:hover {
+            background-color: #7a68d0;
+            border-color: #7a68d0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(140, 122, 230, 0.4);
+        }
+        .alert-container {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            z-index: 1050;
+        }
+        .logo-text {
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        /* Correctly constrained icon size for the selection cards */
+        .icon-lg {
+            width: 3rem;
+            height: 3rem;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Flashed Messages outside the main card, centered (using corrected logic) -->
+<div class="alert-container">
+    <div class="container mx-auto px-4">
+        <div class="flex justify-center">
+            <div class="w-full md:w-1/2">
+                {% with messages = get_flashed_messages(with_categories=True) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <!-- Logic to display correct color for messages -->
+                            {% set alert_class = 'bg-red-100 border-red-400 text-red-700' if category == 'danger' or category == 'error' else 'bg-green-100 border-green-400 text-green-700' %}
+                            <div class="{{ alert_class }} border px-4 py-3 rounded relative mb-3" role="alert">
+                                <span class="block sm:inline">{{ message }}</span>
+                                <button onclick="this.parentElement.style.display='none'" class="absolute top-0 bottom-0 right-0 px-4 py-3">
+                                    <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.697l-2.651 2.652a1.2 1.2 0 1 1-1.697-1.697l2.758-2.758-2.758-2.758a1.2 1.2 0 1 1 1.697-1.697L10 8.303l2.651-2.652a1.2 1.2 0 1 1 1.697 1.697l-2.758 2.758 2.758 2.758a1.2 1.2 0 0 1 0 1.697z"/></svg>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <div class="flex justify-center">
+        <div class="w-full lg:w-3/4 xl:w-2/4">
+            <div class="main-card text-center">
+                <div class="p-6 md:p-10">
+                    <h1 class="text-4xl mb-4 logo-text flex items-center justify-center">
+                        <!-- Gear Icon -->
+                        <svg class="icon-lg text-[#5b9ed8] me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.905-13.067L10.023 4.1c.404.1.815.158 1.229.158.461 0 .91-.07 1.336-.201l1.492 1.491c.208.209.317.47.317.769v2.986c0 .299-.109.56-.317.769l-1.492 1.491c-.426-.131-.875-.201-1.336-.201-.414 0-.825.058-1.229.158l-.118 1.133a.668.668 0 0 1-.669.584h-1.81c-.371 0-.671-.322-.669-.72l.118-1.133c-.404-.1-.815-.158-1.229-.158-.461 0-.91.07-1.336.201l-1.492-1.491c-.208-.209-.317-.47-.317-.769V6.038c0-.299.109-.56.317-.769l1.492-1.491c.426.131.875.201 1.336.201.414 0 .825-.058 1.229-.158l.118-1.133a.668.668 0 0 1 .669-.584h1.81c.371 0 .671.322.669.72zM8 11.25a3.25 3.25 0 1 1 0-6.5 3.25 3.25 0 0 1 0 6.5"/>
+                        </svg>
+                        ResolveX Ticket System
+                    </h1>
+                    
+                    <p class="text-lg text-gray-500 mb-8">
+                        Your solution for swift support. Please select your role to proceed.
+                    </p>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        
+                        <!-- Customer Login Card -->
+                        <div class="rounded-xl p-4 shadow-md h-full flex flex-col items-center justify-between" style="background-color: #e3f2fd;">
+                            <div class="p-4 flex flex-col items-center flex-grow">
+                                <!-- Person Icon -->
+                                <svg class="icon-lg text-[#5b9ed8] mb-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                                    <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-8 7a4 4 0 0 1 8 0V16h2v-3a6 6 0 0 0-12 0v3h2z"/>
+                                </svg>
+                                <h5 class="text-xl font-semibold text-gray-800">Customer</h5>
+                                <p class="text-sm text-gray-500 mt-2 flex-grow">Submit and track your support requests.</p>
+                            </div>
+                            <a href="/customer/login" class="btn-customer text-white font-bold py-3 px-6 rounded-xl w-full text-lg mt-4 flex items-center justify-center">
+                                <svg class="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1m0-1v-1m0-2v-1m0-2V9m0-2V7m-5 9l-4-4m0 0l4-4m-4 4h14"/></svg>
+                                Customer Login
+                            </a>
+                        </div>
+
+                        <!-- Agent/Admin Login Card -->
+                        <div class="rounded-xl p-4 shadow-md h-full flex flex-col items-center justify-between" style="background-color: #f3e5f5;">
+                            <div class="p-4 flex flex-col items-center flex-grow">
+                                <!-- Shield Lock Icon -->
+                                <svg class="icon-lg text-[#8c7ae6] mb-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                                    <path d="M6.38 1.185a.75.75 0 0 0-1.162.775L5.7 3.518c.24.475.922.75 1.5.75h1.6c.578 0 1.26-.275 1.5-.75l.482-1.558a.75.75 0 0 0-1.162-.775L8.72 2.482c-.24.475-.922.75-1.5.75H6.38zM8 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M6 9h4v1H6zm4.5-1H6V7h4.5z"/>
+                                    <path fill-rule="evenodd" d="M10 1.714L8 0 6 1.714V3c0 .265-.118.497-.308.66L1.5 7.152v3.705c0 1.085.602 1.954 1.796 2.396l5.485 2.053a.64.64 0 0 0 .438 0l5.485-2.053c1.194-.442 1.796-1.311 1.796-2.396V7.152L12.308 3.66C12.118 3.497 12 3.265 12 3V1.714zM8 15.11l-4.71-1.764c-.87-.325-1.29-1.01-1.29-1.89V7.615l.93-.93.71-.71 3.55-3.55 3.55 3.55.71.71.93.93v3.71c0 .88-.42 1.565-1.29 1.89L8 15.11z"/>
+                                </svg>
+                                <h5 class="text-xl font-semibold text-gray-800">Agent / Admin</h5>
+                                <p class="text-sm text-gray-500 mt-2 flex-grow">Manage and resolve system tickets.</p>
+                            </div>
+                            <a href="/agent/login" class="btn-agent text-white font-bold py-3 px-6 rounded-xl w-full text-lg mt-4 flex items-center justify-center">
+                                <svg class="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1m0-1v-1m0-2v-1m0-2V9m0-2V7m-5 9l-4-4m0 0l4-4m-4 4h14"/></svg>
+                                Agent/Admin Login
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

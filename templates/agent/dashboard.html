@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Dashboard - ResolveX</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Agent-specific background */
+        }
+        /* Style for Agent action button (Pick Ticket) */
+        .btn-action {
+            background-color: #f97316; /* Orange 500 for high visibility action */
+            transition: all 0.2s ease;
+        }
+        .btn-action:hover {
+            background-color: #ea580c; /* Darker Orange */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.4);
+        }
+        .dashboard-container {
+            min-height: calc(100vh - 80px);
+        }
+        /* Required for multi-line bot responses */
+        .whitespace-pre-wrap {
+            white-space: pre-wrap;
+        }
+        .scorecard-item {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background-color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        /* ESCALATION STYLING */
+        .escalated-row {
+            background-color: #fee2e2; /* Very light red background */
+            border-left: 5px solid #ef4444; /* Red stripe on the left */
+            animation: pulse-red 1s infinite alternate; /* Gentle pulsing effect */
+        }
+        @keyframes pulse-red {
+            from { opacity: 0.9; }
+            to { opacity: 1.0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header/Navbar -->
+<nav class="bg-white shadow-md sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+        <div class="text-xl font-bold text-gray-800">
+            <span class="text-[#f97316]">ResolveX</span> Agent Portal
+        </div>
+        <div class="flex items-center space-x-4">
+            <!-- Display Agent Specialization and Name -->
+            <span class="text-gray-600 text-sm font-semibold">Specialization: <span class="text-[#f97316]">{{ agent.specialization }}</span></span>
+            <span class="text-gray-600 text-sm">Welcome, {{ agent.name }}</span>
+            <!-- Logout Button -->
+            <a href="/logout" class="text-gray-500 hover:text-red-500 transition duration-150 ease-in-out font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-1V7"/></svg>
+                Logout
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content Container -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 dashboard-container">
+    
+    <!-- Flashed Messages -->
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="bg-{{ 'green' if category == 'success' or category == 'info' or category == 'warning' else 'red' }}-100 border border-{{ 'green' if category == 'success' or category == 'info' else 'red' }}-400 text-{{ 'green' if category == 'success' or category == 'info' else 'red' }}-700 px-4 py-3 rounded-lg mb-6 shadow-sm" role="alert">
+                    <p class="font-semibold">{{ 'Success' if category == 'success' else 'Alert' }}:</p>
+                    <p>{{ message }}</p>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Agent Scorecard (CSAT Fix Confirmed) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        
+        <div class="scorecard-item">
+            <p class="text-sm font-medium text-gray-500">Average CSAT Score</p>
+            <p class="text-3xl font-extrabold text-gray-900 mt-1 flex items-center">
+                {{ agent_avg_csat }}
+                {% if agent_avg_csat != 'N/A' %}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-2 text-yellow-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.071 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.031a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.031a1 1 0 00-1.175 0l-2.8 2.031c-.784.57-1.84-.197-1.54-1.118l1.07-3.292a1 1 000-.364-1.118l-2.8-2.031c-.784-.57-.383-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="scorecard-item">
+            <p class="text-sm font-medium text-gray-500">Total Ratings Received</p>
+            <p class="text-3xl font-extrabold text-gray-900 mt-1">{{ csat_count }}</p>
+        </div>
+    </div>
+
+    <!-- Action Card -->
+    <div class="bg-white p-6 rounded-xl shadow-lg mb-8 flex justify-between items-center flex-wrap">
+        <h2 class="text-2xl font-bold text-gray-900 mb-4 sm:mb-0">
+            Pending Ticket Queue
+        </h2>
+        
+        <!-- Pick Next Ticket Form -->
+        <form method="POST" action="{{ url_for('pick_ticket') }}">
+            <button type="submit" class="btn-action text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:shadow-xl transition duration-300 ease-in-out">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7l-3-3m0 0l-3 3m3-3v8"/></svg>
+                Pick Next Pending Ticket
+            </button>
+        </form>
+    </div>
+
+    <!-- Tickets Table -->
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h4 class="text-xl font-semibold text-gray-800 mb-6 border-b pb-3">Available Tickets (Priority Queue)</h4>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer Name</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for ticket in tickets %}
+                    <!-- CONDITIONAL STYLING FOR ESCALATION -->
+                    <tr class="{% if ticket.is_escalated %}escalated-row{% elif loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-yellow-50 transition duration-150">
+                        <td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ ticket.ticket_id }}
+                            {% if ticket.is_escalated %}
+                                <span class="text-red-600 font-bold ml-1 text-xs">(ESCALATED)</span>
+                            {% endif %}
+                        </td>
+                        <!-- Display Customer Name -->
+                        <td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-blue-600">{{ ticket.customer.name }}</td>
+                        <!-- Display Ticket Category -->
+                        <td class="px-3 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">{{ ticket.category }}</td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 truncate max-w-xs">{{ ticket.issue_description }}</td>
+                        
+                        <!-- Priority Pill with Dynamic Coloring -->
+                        <td class="px-3 py-4 whitespace-nowrap text-center">
+                            {% set priority_class = '' %}
+                            {% if ticket.priority == 'Urgent' %}
+                                {% set priority_class = 'bg-red-100 text-red-800 border-red-300' %}
+                            {% else %}
+                                {% set priority_class = 'bg-yellow-100 text-yellow-800 border-yellow-300' %}
+                            {% endif %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full border {{ priority_class }}">
+                                {{ ticket.priority }}
+                            </span>
+                        </td>
+                        
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 text-center">{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        
+                        <td class="px-3 py-4 whitespace-nowrap text-center text-sm font-medium">
+                            <a href="{{ url_for('ticket_detail', ticket_id=ticket.ticket_id) }}" class="text-indigo-600 hover:text-indigo-900 transition duration-150">
+                                View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <!-- No Tickets Message -->
+                    <tr>
+                        <td colspan="7" class="px-6 py-4 text-center text-gray-500 italic">
+                            The queue is currently empty. Great job!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+</div>
+
+<!-- Chatbot Widget Container (RESTORED) -->
+<div class="fixed bottom-6 right-6 z-50">
+    
+    <!-- Chat Icon Button (Orange for Agent) -->
+    <button id="chat-toggle-btn" class="bg-[#f97316] text-gray-900 p-4 rounded-full shadow-lg hover:bg-[#ea580c] transition duration-300 ease-in-out transform hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+    </button>
+    
+    <!-- Chat Window -->
+    <div id="chat-window" class="hidden absolute bottom-0 right-0 mb-16 w-80 h-96 bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+        
+        <!-- Chat Header -->
+        <div class="bg-[#f97316] p-4 text-white flex justify-between items-center">
+            <h3 class="font-bold">Agent Assistant AI</h3>
+            <button id="chat-close-btn" class="p-1 hover:bg-[#ea580c] rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Chat Body (Message Area) -->
+        <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap">
+                    Hello! I'm your internal Agent Assistant. I can help with SLA guidelines, priority rules, and system usage.
+                </div>
+            </div>
+            <!-- Messages appended here -->
+        </div>
+        
+        <!-- Chat Footer (Input Area) -->
+        <div class="p-4 border-t border-gray-200 bg-white">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Ask about SLA or Priority..." class="form-input flex-grow" required> 
+                <button id="chat-send-btn" class="bg-[#f97316] text-white p-2 rounded-lg hover:bg-[#ea580c] transition duration-150 ease-in-out">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- CHATBOT JAVASCRIPT with AGENT API Integration -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chatToggleBtn = document.getElementById('chat-toggle-btn');
+        const chatCloseBtn = document.getElementById('chat-close-btn');
+        const chatWindow = document.getElementById('chat-window');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+
+        // Toggle Chat Window Visibility
+        chatToggleBtn.addEventListener('click', () => {
+            chatWindow.classList.toggle('hidden');
+        });
+
+        chatCloseBtn.addEventListener('click', () => {
+            chatWindow.classList.add('hidden');
+        });
+
+        // Function to append a message to the chat
+        const appendMessage = (message, isUser = false) => {
+            const messageContainer = document.createElement('div');
+            messageContainer.className = isUser ? 'flex justify-end' : 'flex justify-start';
+            
+            const messageBubble = document.createElement('div');
+            // Using a different color for Agent chat for visual distinction (Orange/Yellow for Agent, Blue for Customer)
+            messageBubble.className = isUser 
+                ? 'bg-[#f97316] text-white p-3 rounded-xl rounded-br-none max-w-xs shadow-md whitespace-pre-wrap' // Agent User Message Color (Orange)
+                : 'bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xs shadow-sm whitespace-pre-wrap'; // Agent Bot Response (Gray)
+            
+            messageBubble.textContent = message;
+            messageContainer.appendChild(messageBubble);
+            chatMessages.appendChild(messageContainer);
+            
+            // Scroll to the latest message
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        // Handle sending a message - NOTE: Uses /api/agent_chatbot endpoint
+        const sendMessage = async () => {
+            const message = chatInput.value.trim();
+            if (message === "") return;
+
+            appendMessage(message, true); // Add user message
+            chatInput.value = ''; // Clear input
+            
+            // Disable input while waiting for response
+            chatInput.disabled = true; 
+            chatSendBtn.disabled = true;
+
+            try {
+                // --- API INTEGRATION calling the Agent specific Flask endpoint ---
+                const response = await fetch('/api/agent_chatbot', { 
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                const botResponse = data.response || "Sorry, the Agent Assistant is unavailable right now.";
+                appendMessage(botResponse, false);
+                
+            } catch (error) {
+                console.error('Agent Chatbot API Error:', error);
+                appendMessage("Agent Assistant Error: Could not connect to the internal knowledge base. Please contact IT.", false);
+            } finally {
+                // Re-enable input
+                chatInput.disabled = false;
+                chatSendBtn.disabled = false;
+                chatInput.focus(); 
+            }
+        };
+
+        chatSendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
